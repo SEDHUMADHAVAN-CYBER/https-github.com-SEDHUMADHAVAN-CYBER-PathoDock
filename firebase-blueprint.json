@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user-specific settings and profile information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique ID of the user." },
+        "displayName": { "type": "string", "description": "The user's display name." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "photoURL": { "type": "string", "format": "uri", "description": "The user's profile photo URL." },
+        "role": { "type": "string", "enum": ["admin", "researcher"], "description": "The user's role in the system." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the profile was created." }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "A research project containing variants and docking jobs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the project." },
+        "ownerId": { "type": "string", "description": "The UID of the user who owns this project." },
+        "name": { "type": "string", "description": "The name of the project." },
+        "description": { "type": "string", "description": "A brief description of the project." },
+        "pathogen": { "type": "string", "description": "The pathogen being studied (e.g., SARS-CoV-2)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the project was created." }
+      },
+      "required": ["ownerId", "name", "pathogen"]
+    },
+    "VariantAnalysis": {
+      "title": "Variant Analysis",
+      "description": "Results of a sequence analysis job.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "description": "The ID of the parent project." },
+        "fasta": { "type": "string", "description": "The input FASTA sequence." },
+        "report": { "type": "object", "description": "The JSON report from the analysis." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the analysis was performed." }
+      },
+      "required": ["projectId", "fasta", "report"]
+    },
+    "DockingJob": {
+      "title": "Docking Job",
+      "description": "Results of a virtual docking simulation.",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "description": "The ID of the parent project." },
+        "smiles": { "type": "string", "description": "The input SMILES string." },
+        "targetPdbId": { "type": "string", "description": "The target protein PDB ID." },
+        "results": { "type": "object", "description": "The JSON results from the docking simulation." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the docking job was performed." }
+      },
+      "required": ["projectId", "smiles", "results"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "Collection of user profiles."
+    },
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Collection of research projects."
+    },
+    "/projects/{projectId}/variants/{variantId}": {
+      "schema": "VariantAnalysis",
+      "description": "Subcollection of variant analyses for a project."
+    },
+    "/projects/{projectId}/docking_jobs/{jobId}": {
+      "schema": "DockingJob",
+      "description": "Subcollection of docking jobs for a project."
+    }
+  }
+}

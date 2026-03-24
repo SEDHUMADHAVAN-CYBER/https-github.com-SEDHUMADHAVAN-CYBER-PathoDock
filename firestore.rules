@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required) - The unique ID of the user.
+    //   - displayName: string (optional) - The user's display name.
+    //   - email: string (required, email format) - The user's email address.
+    //   - photoURL: string (optional, uri format) - The user's profile photo URL.
+    //   - role: string (required, enum: ["admin", "researcher"]) - The user's role.
+    //   - createdAt: string (required, date-time format) - When the profile was created.
+    //
+    // Collection: projects
+    // Document ID: {projectId}
+    // Fields:
+    //   - ownerId: string (required) - The UID of the user who owns this project.
+    //   - name: string (required, max 100 chars) - The name of the project.
+    //   - description: string (optional, max 500 chars) - A brief description.
+    //   - pathogen: string (required, max 50 chars) - The pathogen being studied.
+    //   - createdAt: string (required, date-time format) - When the project was created.
+    //
+    // Collection: projects/{projectId}/variants
+    // Fields:
+    //   - projectId: string (required) - Parent project ID.
+    //   - fasta: string (required, max 50000 chars) - Input FASTA.
+    //   - report: map (required) - The analysis report.
+    //   - createdAt: string (required, date-time format) - Creation timestamp.
+    //
+    // Collection: projects/{projectId}/docking_jobs
+    // Fields:
+    //   - projectId: string (required) - Parent project ID.
+    //   - smiles: string (required, max 1000 chars) - Input SMILES.
+    //   - targetPdbId: string (required, max 10 chars) - Target PDB ID.
+    //   - results: map (required) - Docking results.
+    //   - createdAt: string (required, date-time format) - Creation timestamp.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "lohithsureshkumar9@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'email', 'role', 'createdAt']) &&
+             hasOnlyAllowedFields(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             data.role in ['admin', 'researcher'] &&
+             isValidDateString(data.createdAt);
+    }
+
+    function isValidProject(data) {
+      return hasRequiredFields(['ownerId', 'name', 'pathogen', 'createdAt']) &&
+             hasOnlyAllowedFields(['ownerId', 'name', 'description', 'pathogen', 'createdAt']) &&
+             data.ownerId == request.auth.uid &&
+             data.name is string && data.name.size() <= 100 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+             data.pathogen is string && data.pathogen.size() <= 50 &&
+             isValidDateString(data.createdAt);
+    }
+
+    function isValidVariant(data) {
+      return hasRequiredFields(['projectId', 'fasta', 'report', 'createdAt']) &&
+             data.fasta is string && data.fasta.size() <= 50000 &&
+             data.report is map &&
+             isValidDateString(data.createdAt);
+    }
+
+    function isValidDockingJob(data) {
+      return hasRequiredFields(['projectId', 'smiles', 'targetPdbId', 'results', 'createdAt']) &&
+             data.smiles is string && data.smiles.size() <= 1000 &&
+             data.targetPdbId is string && data.targetPdbId.size() <= 10 &&
+             data.results is map &&
+             isValidDateString(data.createdAt);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (request.resource.data.role == 'researcher' || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /projects/{projectId} {
+      allow read: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidProject(request.resource.data);
+      allow update: if isAuthenticated() && resource.data.ownerId == request.auth.uid && isValidProject(request.resource.data);
+      allow delete: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      match /variants/{variantId} {
+        allow read: if isAuthenticated() && (get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isAuthenticated() && isValidVariant(request.resource.data) && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+      }
+
+      match /docking_jobs/{jobId} {
+        allow read: if isAuthenticated() && (get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isAuthenticated() && isValidDockingJob(request.resource.data) && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
