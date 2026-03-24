@@ -1,20 +1,41 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# 🧬 PathoDock: Host-Pathogen Interaction & Docking Platform
 
-# Run and deploy your AI Studio app
+**PathoDock** is a specialized SaaS bioinformatics platform designed to bridge the gap between genomic surveillance and therapeutic discovery. By integrating host-pathogen interaction (HPI) data with structural modeling, it allows researchers to predict how viral mutations impact drug binding in real-time.
 
-This contains everything you need to run your app locally.
+---
 
-View your app in AI Studio: https://ai.studio/apps/c950a8dc-46b8-45f2-aae2-66587d0aa1fc
+## 🚀 Core Modules
 
-## Run Locally
+### 🔹 Module 1: HPI Database & Interaction Mapping
+* **Database:** Centralized repository for viral-human protein-protein interactions (PPI).
+* **Visualization:** Interactive network graphs mapping Spike-ACE2 and other critical pathways.
 
-**Prerequisites:**  Node.js
+### 🔹 Module 2: Sequence Variant Analysis
+* **Detection:** Automated identification of amino acid substitutions (SNPs) from uploaded `.fasta` files.
+* **Impact Scoring:** Real-time tracking of emerging variants (e.g., SARS-CoV-2 Delta/Omicron).
 
+### 🔹 Module 3: 3D Structural Modeling
+* **Refinement:** Generates mutant 3D structures based on identified variants.
+* **Visualization:** Integrated 3D molecular viewer to inspect structural changes in protein binding pockets.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+### 🔹 Module 4: Molecular Docking & Neutralization
+* **Simulation:** High-throughput virtual screening of neutralizing molecules using **AutoDock Vina**.
+* **Analytics:** Predictive binding affinity ($\Delta G$) scoring to identify potent therapeutic leads.
+
+---
+
+## 🛠️ Technical Stack
+
+* **Frontend:** Next.js & Tailwind CSS (Vite-powered)
+* **Backend:** FastAPI (Python) & Node.js
+* **Bio-Tools:** Biopython, RDKit, OpenMM
+* **Database:** Google Firestore
+* **AI Integration:** Google Gemini 1.5 Pro (Structural prediction & data synthesis)
+
+---
+
+## ⚙️ Local Development
+
+1. **Clone the repository:**
+   ```bash
+   git clone [https://github.com/YOUR_USERNAME/PathoDock.git](https://github.com/YOUR_USERNAME/PathoDock.git)   
